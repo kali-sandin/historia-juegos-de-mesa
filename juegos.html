@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Línea de Tiempo de Juegos de Mesa</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        background-image: url('img/fondo.jpg');
+        background-repeat: repeat;
+        color: #333;
+    }
+    h1 {
+        text-align: center;
+        padding: 15px 0px;
+        color: rgb(222, 177, 0);
+        background-color: rgba(5, 3, 1, 0.8);
+        margin: 0;
+    }
+    #slider-container {
+        position: relative;
+        width: 100%;
+        margin: 0;
+        background-color: rgba(5, 3, 1, 0.8);
+        overflow: visible;
+        box-shadow: 0px 5px 10px rgba(28, 16, 1, 0.8);
+        padding: 10px 0px;
+    }
+    #min-year-label, #max-year-label {
+        color: rgb(222, 177, 0);
+    }
+
+    /* Contenedor de rango doble */
+    #range-controls {
+        width: 90%;
+        margin: 0px auto 15px auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    #range-labels {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        color: #fff;
+        font-size: 14px;
+        margin-bottom: 8px;
+        padding: 0 10px;
+    }
+    #range-sliders {
+        position: relative;
+        width: 100%;
+        height: 40px;
+    }
+    #range-sliders::before {
+        content: '';
+        position: absolute;
+        top: 18px;
+        left: 10px;
+        right: 10px;
+        height: 4px;
+        background: #ccc;
+        border-radius: 2px;
+        z-index: 1;
+    }
+    #active-range {
+        position: absolute;
+        top: 18px;
+        height: 4px;
+        background: rgb(255,204,0);
+        border-radius: 2px;
+        z-index: 2;
+    }
+    .range-input {
+        position: absolute;
+        width: 100%;
+        pointer-events: none;
+        background: transparent;
+        top: 10px;
+    }
+    .range-input::-webkit-slider-thumb {
+        pointer-events: auto;
+        appearance: none;
+        -webkit-appearance: none;
+        width: 14px;
+        height: 14px;
+        background: rgb(255, 204, 0);
+        border-radius: 50%;
+        cursor: pointer;
+    }
+    .range-input::-moz-range-thumb {
+        pointer-events: auto;
+        width: 14px;
+        height: 14px;
+        background: rgb(255, 204, 0);
+        border-radius: 50%;
+        cursor: pointer;
+    }
+    .range-input::-ms-thumb {
+        pointer-events: auto;
+        width: 14px;
+        height: 14px;
+        background: rgb(255, 204, 0);
+        border-radius: 50%;
+        cursor: pointer;
+    }
+
+    #slider-labels {
+        position: relative;
+        width: 98%;
+        margin: 0px auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-evenly;
+        font-size: 12px;
+        z-index:90;
+    }
+    .slider-label {
+        position: relative;
+        cursor: pointer;
+        text-align: center;
+        padding: 6px;
+        border-radius: 4px;
+        color: #fff;
+        min-width: 180px;
+        box-sizing: border-box;
+        flex: 0 1 100px;
+        margin: 5px;
+        z-index:90;
+        user-select: none;
+    }
+    .slider-label span {
+        display: block;
+        font-size: 12px;
+        line-height: 1.2;
+        user-select: none;
+    }
+
+    /* Sección de filtros */
+    #filter-container {
+        width: 96%;
+        margin: 5px auto;
+        padding: 5px 0px 15px 0px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px; 
+    }
+    .top-controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin: 5px;
+        gap: 30px;
+    }
+    .filter-block {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+    }
+
+    #filter-container .filter-title {
+        color: rgb(222, 177, 0);
+        font-size: 16px;
+    }
+    #herencias-toggle, #tooltips-toggle {
+        cursor: pointer;
+        padding: 5px 10px;
+        border-radius: 4px;
+        background: rgba(28,16,1,0.8);
+        color: #fff;
+        font-size:14px;
+        border: 1px solid #5f4a36;
+        flex-shrink: 0;
+    }
+    #herencias-toggle.active, #tooltips-toggle.active {
+        box-shadow: 0 0 10px 2px rgb(222, 177, 0);
+    }
+    .filter-label {
+        cursor: pointer;
+        text-align: center;
+        padding: 8px 12px;
+        border-radius: 4px;
+        color: #fff;
+        min-width: 80px;
+        box-sizing: border-box;
+        margin: 4px;
+        opacity: 1;
+        transition: opacity 0.3s;
+        user-select: none;
+    }
+    .filter-label.inactive {
+        opacity: 0.3;
+    }
+
+    #content-container {
+        display: flex;
+        flex-direction: row;
+        width: 100%;
+        box-sizing: border-box;
+        position: relative;
+        z-index:0;
+    }
+    #info {
+        flex: 0 0 25%;
+        max-width: 25%;
+        padding: 20px;
+        border-radius: 20px;
+        margin: 20px;
+        border: 3px solid #5f4a36;
+        background-color: #dfd3c2d1;
+        box-shadow: 5px 5px 10px rgba(28, 16, 1, 0.648);
+        z-index: 70;
+        overflow-y: auto;
+        height: auto;
+        position: relative;
+    }
+    #info h2 {
+        margin-top: 0;
+        color: rgb(222, 177, 0);
+    }
+    /* Alinear el mapa arriba */
+    #map-container {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        margin: 20px;
+        position: relative;
+        overflow: visible;
+    }
+    #map {
+        position: relative;
+        width: 100%;
+        max-width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 20px;
+        background-image: url('img/mapamundi.jpg');
+        background-size: cover;
+        background-repeat: no-repeat;
+        background-position: center;
+        border: 3px solid #5f4a36;
+        background-color: #fff;
+        box-shadow: 5px 5px 10px rgba(28, 16, 1, 0.648);
+        z-index: 0;
+        overflow: visible;
+    }
+    #dependency-lines {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 40;
+    }
+    .game {
+        position: absolute;
+        display: none;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 14px;
+        pointer-events: auto;
+        white-space: nowrap;
+        cursor: pointer;
+        color: #fff;
+        z-index:90;
+        box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.6);
+    }
+    .game.selected {
+        box-shadow: 0 0 15px 5px currentColor;
+    }
+
+    #map-tooltip {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background-color: rgba(33, 18, 14, 0.85);
+        color: #fff;
+        padding: 6px 8px;
+        border-radius: 15px;
+        width: 300px;
+        white-space: normal;
+        z-index: 9999999;
+        display: none;
+    }
+    #map-tooltip img {
+        width: 300px;
+        height: auto;
+        display:block;
+        margin:auto;
+    }
+
+    .tipo-estrategia {
+        background-color: rgba(255, 99, 132, 0.9);
+    }
+    .tipo-carreras {
+        background-color: rgba(54, 162, 235, 0.9);
+    }
+    .tipo-cartas {
+        background-color: rgba(255, 206, 86, 0.9);
+    }
+    .tipo-fichas {
+        background-color: rgba(75, 192, 192, 0.9);
+    }
+    .tipo-varios {
+        background-color: rgba(153, 102, 255, 0.9);
+    }
+    .slider-label.selected, .game.selected {
+        box-shadow: 0 0 15px 5px currentColor;
+    }
+
+    footer {
+        text-align:center; 
+        padding:10px; 
+        background:rgba(5,3,1,0.8); 
+        color:#f6d0a1;
+        font-size:16px;
+        box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.8);
+    }
+    footer img {
+        vertical-align:middle; 
+        margin-right:10px;
+        width:80px;
+    }
+
+    @media (max-width: 1400px) {
+        #content-container {
+            flex-direction: column;
+        }
+        #info, #map-container {
+            max-width: 100%;
+            margin: 10px;
+        }
+        #info {
+            order: 2;
+        }
+        .game {
+            font-size: 10px;
+        }
+        #map-tooltip {
+            width: 210px;
+        }
+        #map-tooltip img {
+            width: 200px;
+        }
+    }
+    @media (max-width: 900px) {
+        /* Ajuste en pantallas pequeñas */
+        #filter-container {
+            flex-direction: column;
+            align-items: center;
+        }
+        #map-tooltip {
+        width: 150px;
+        }
+        #map-tooltip img {
+            width: 140px;
+        }
+    }
+    
+    body.no-tooltips #map-tooltip {
+        display: none !important;
+    }
+</style>
+</head>
+<body>
+
+<h1>Línea de Tiempo de Juegos de Mesa</h1>
+
+<div id="slider-container">
+    <!-- Controles para rango de años -->
+    <div id="range-controls">
+        <div id="range-labels">
+            <span id="min-year-label"></span>
+            <span id="max-year-label"></span>
+        </div>
+        <div id="range-sliders">
+            <div id="active-range"></div>
+            <input type="range" id="min-year" class="range-input" min="-3100" max="2023" step="1">
+            <input type="range" id="max-year" class="range-input" min="-3100" max="2023" step="1">
+        </div>
+    </div>
+
+    <div id="slider-labels">
+        <!-- Etiquetas dinámicas -->
+    </div>
+
+    <div id="filter-container">
+        <div class="top-controls">
+            <button id="herencias-toggle">Herencias</button>
+            <button id="tooltips-toggle">Tooltips</button>
+        </div>
+        <div class="filter-block">
+            <span class="filter-title">Filtros:</span>
+            <div id="filters"></div>
+        </div>
+    </div>
+</div>
+
+<div id="content-container">
+    <div id="info"></div>
+    <div id="map-container">
+        <div id="map">
+            <canvas id="dependency-lines"></canvas>
+            <div id="map-tooltip"></div>
+            <!-- Juegos -->
+        </div>
+    </div>
+</div>
+
+<footer>
+    <img src="img/player.png" alt="player icon"> © 2024 Jorge Sandín
+</footer>
+
+<script>
+    const mapContainer = document.getElementById('map');
+    const sliderLabels = document.getElementById('slider-labels');
+    const filtersContainer = document.getElementById('filters');
+    const dependencyCanvas = document.getElementById('dependency-lines');
+    const dependencyCtx = dependencyCanvas.getContext('2d');
+    const herenciasToggle = document.getElementById('herencias-toggle');
+    const tooltipsToggle = document.getElementById('tooltips-toggle');
+    const mapTooltip = document.getElementById('map-tooltip');
+    const infoDiv = document.getElementById('info');
+
+    const minYearInput = document.getElementById('min-year');
+    const maxYearInput = document.getElementById('max-year');
+    const minYearLabel = document.getElementById('min-year-label');
+    const maxYearLabel = document.getElementById('max-year-label');
+    const activeRange = document.getElementById('active-range');
+
+    let gamesData = [];
+    let activeFilters = new Set(); 
+    let games = [];
+    let labels = [];
+    let checkTimeout = null;
+    let lastCheckHadOverlaps = false;
+    let showHerencias = true; 
+    let showTooltips = true; 
+    herenciasToggle.classList.add('active');
+    tooltipsToggle.classList.add('active');
+
+    let originalPositions = new Map(); 
+    let draggingGame = null;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+
+    herenciasToggle.addEventListener('click', () => {
+        showHerencias = !showHerencias;
+        if (showHerencias) {
+            herenciasToggle.classList.add('active');
+        } else {
+            herenciasToggle.classList.remove('active');
+        }
+        drawDependencyLines();
+    });
+
+    tooltipsToggle.addEventListener('click', () => {
+        showTooltips = !showTooltips;
+        if (showTooltips) {
+            tooltipsToggle.classList.add('active');
+            document.body.classList.remove('no-tooltips');
+        } else {
+            tooltipsToggle.classList.remove('active');
+            document.body.classList.add('no-tooltips');
+        }
+    });
+
+    function loadCSV() {
+        fetch('juegos.csv')
+            .then(response => response.text())
+            .then(data => {
+                gamesData = parseCSV(data);
+                initialize();
+            })
+            .catch(error => console.error('Error al cargar el archivo CSV:', error));
+    }
+
+    function parseCSV(data) {
+        const lines = data.trim().split('\n');
+        const headers = lines[0].split(',');
+        const result = [];
+
+        for (let i = 1; i < lines.length; i++) {
+            const obj = {};
+            const currentline = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+
+            for (let j = 0; j < headers.length; j++) {
+                obj[headers[j].trim()] = currentline[j].trim().replace(/^"|"$/g, '');
+            }
+
+            obj.id = (obj.name.replace(/\s+/g, '_') + '_' + obj.year + '_' + obj.class).toLowerCase();
+            result.push(obj);
+        }
+        return result;
+    }
+
+    function initialize() {
+        const typesSet = new Set();
+
+        gamesData.forEach(game => {
+            typesSet.add(game.class);
+
+            const gameDiv = document.createElement('div');
+            gameDiv.className = `game ${game.class}`;
+            gameDiv.style.left = game.left;
+            gameDiv.style.top = game.top;
+            gameDiv.dataset.year = game.year;
+            gameDiv.dataset.type = game.class;
+            gameDiv.dataset.id = game.id;
+            const yearText = game.year > 0 ? game.year : Math.abs(game.year) + ' a.C.';
+            gameDiv.innerHTML = game.name;
+            gameDiv.dataset.tooltip = `<p><strong>${game.name}</strong> (${yearText})</p>${game.image ? `<img src="img/juegos/${game.image}" alt="${game.name}">` : ''}`;
+
+            mapContainer.appendChild(gameDiv);
+
+            originalPositions.set(game.id, {left: game.left, top: game.top});
+
+            gameDiv.addEventListener('click', () => selectGame(game));
+            gameDiv.addEventListener('mouseover', () => showMapTooltip(gameDiv));
+            gameDiv.addEventListener('mouseout', hideMapTooltip);
+
+            gameDiv.addEventListener('mousedown', (e) => startDragging(e, gameDiv));
+            window.addEventListener('mouseup', endDragging);
+            window.addEventListener('mousemove', dragMove);
+
+            const labelDiv = document.createElement('div');
+            labelDiv.className = `slider-label ${game.class}`;
+            labelDiv.dataset.year = game.year;
+            labelDiv.dataset.type = game.class;
+            labelDiv.dataset.id = game.id;
+            labelDiv.innerHTML = `<span>${yearText.indexOf('a.C.')>0 ? game.name+'<br>'+yearText : game.name+'<br>'+yearText }</span>`;
+            sliderLabels.appendChild(labelDiv);
+
+            labelDiv.addEventListener('click', () => selectGame(game));
+        });
+
+        games = document.querySelectorAll('.game');
+        labels = document.querySelectorAll('.slider-label');
+
+        typesSet.forEach(type => {
+            const filterDiv = document.createElement('span');
+            filterDiv.className = `filter-label ${type}`;
+            filterDiv.dataset.type = type;
+            filterDiv.innerText = type.replace('tipo-', '');
+            filtersContainer.appendChild(filterDiv);
+
+            filterDiv.addEventListener('click', () => {
+                if (activeFilters.has(type)) {
+                    activeFilters.delete(type);
+                    filterDiv.classList.remove('inactive');
+                } else {
+                    activeFilters.add(type);
+                    filterDiv.classList.add('inactive');
+                }
+                restoreOriginalPositions();
+                updateGames();
+                resetOverlapCheckTimer();
+            });
+        });
+
+        minYearInput.value = -3100;
+        maxYearInput.value = 2023;
+        minYearInput.addEventListener('input', updateRangeLabels);
+        maxYearInput.addEventListener('input', updateRangeLabels);
+        updateRangeLabels();
+
+        const senetGame = gamesData.find(g => g.name.toLowerCase() === 'senet');
+        if (senetGame) selectGame(senetGame);
+
+        startOverlapChecking();
+        updateGames();
+    }
+
+    function updateRangeLabels() {
+        let minVal = parseInt(minYearInput.value);
+        let maxVal = parseInt(maxYearInput.value);
+
+        if (minVal >= maxVal) {
+            if (document.activeElement === minYearInput) {
+                minVal = maxVal - 1;
+                minYearInput.value = minVal;
+            } else {
+                maxVal = minVal + 1;
+                maxYearInput.value = maxVal;
+            }
+        }
+
+        minYearLabel.textContent = minVal < 0 ? `${Math.abs(minVal)} a.C.` : `${minVal}`;
+        maxYearLabel.textContent = maxVal < 0 ? `${Math.abs(maxVal)} a.C.` : `${maxVal}`;
+
+        // Actualizar el segmento activo
+        const totalRange = 2023 + 3100; // 5123
+        const minPerc = (minVal + 3100) / totalRange;
+        const maxPerc = (maxVal + 3100) / totalRange;
+
+        const rangeSlidersRect = document.getElementById('range-sliders').getBoundingClientRect();
+        const trackWidth = rangeSlidersRect.width - 20; // 10px padding each side
+
+        const activeLeft = 10 + trackWidth * minPerc;
+        const activeWidth = (maxPerc - minPerc) * trackWidth;
+
+        activeRange.style.left = activeLeft + 'px';
+        activeRange.style.width = activeWidth + 'px';
+
+        updateGames();
+    }
+
+    function updateGames() {
+        const minVal = parseInt(minYearInput.value);
+        const maxVal = parseInt(maxYearInput.value);
+
+        games.forEach(game => {
+            const gameYear = parseInt(game.dataset.year);
+            const gameType = game.dataset.type;
+            const isVisible = gameYear >= minVal && gameYear <= maxVal && (!activeFilters.size || !activeFilters.has(gameType));
+            game.style.display = isVisible ? 'block' : 'none';
+            if (!isVisible) game.classList.remove('selected');
+        });
+
+        labels.forEach(label => {
+            const labelYear = parseInt(label.dataset.year);
+            const labelType = label.dataset.type;
+            const isVisible = labelYear >= minVal && labelYear <= maxVal && (!activeFilters.size || !activeFilters.has(labelType));
+            label.style.opacity = labelYear >= minVal && labelYear <= maxVal ? '1' : '0.3';
+            label.style.display = isVisible ? 'inline-block' : 'none';
+            if (!isVisible) label.classList.remove('selected');
+        });
+
+        drawDependencyLines();
+    }
+
+    function showMapTooltip(gameElem) {
+        if (!showTooltips) return;
+        const content = gameElem.dataset.tooltip;
+        mapTooltip.innerHTML = content;
+        mapTooltip.style.display = 'block';
+    }
+
+    function hideMapTooltip() {
+        mapTooltip.style.display = 'none';
+        mapTooltip.innerHTML = '';
+    }
+
+    function restoreOriginalPositions() {
+        games.forEach(g => {
+            const id = g.dataset.id;
+            const orig = originalPositions.get(id);
+            if (orig) {
+                g.style.left = orig.left;
+                g.style.top = orig.top;
+            }
+        });
+    }
+
+    function startDragging(e, gameElem) {
+        draggingGame = gameElem;
+        const gameRect = gameElem.getBoundingClientRect();
+
+        dragOffsetX = e.clientX - gameRect.left;
+        dragOffsetY = e.clientY - gameRect.top;
+
+        e.preventDefault();
+    }
+
+    function endDragging(e) {
+        if (draggingGame) {
+            draggingGame = null;
+            resetOverlapCheckTimer();
+        }
+    }
+
+    function dragMove(e) {
+        if (!draggingGame) return;
+        const mapRect = mapContainer.getBoundingClientRect();
+
+        let newX = e.clientX - mapRect.left - dragOffsetX;
+        let newY = e.clientY - mapRect.top - dragOffsetY;
+
+        const leftPercent = (newX / mapRect.width) * 100;
+        const topPercent = (newY / mapRect.height) * 100;
+
+        draggingGame.style.left = leftPercent + '%';
+        draggingGame.style.top = topPercent + '%';
+
+        drawDependencyLines();
+    }
+
+    function selectGame(game) {
+        document.querySelectorAll('.game.selected, .slider-label.selected').forEach(elem => elem.classList.remove('selected'));
+
+        const gameDiv = document.querySelector(`.game[data-id="${game.id}"]`);
+        const labelDiv = document.querySelector(`.slider-label[data-id="${game.id}"]`);
+
+        if (gameDiv) gameDiv.classList.add('selected');
+        if (labelDiv) labelDiv.classList.add('selected');
+
+        const yearText = game.year > 0 ? game.year : Math.abs(game.year) + ' a.C.';
+        infoDiv.innerHTML = `
+            <h2>${game.name}</h2>
+            <p><strong>Año:</strong> ${yearText} &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; <strong>Tipo:</strong> ${game.class.replace('tipo-','')}</p>
+            ${game.image ? `<img src="img/juegos/${game.image}" alt="${game.name}" style="width:100%; margin-top:5px; border-radius:10px;">` : ''}
+            <p>${game.desc}</p>
+        `;
+    }
+
+    function getTypeColor(typeClass) {
+        switch(typeClass) {
+            case 'tipo-estrategia':
+                return 'rgba(255, 99, 132, 0.8)';
+            case 'tipo-carreras':
+                return 'rgba(54, 162, 235, 0.8)';
+            case 'tipo-cartas':
+                return 'rgba(255, 206, 86, 0.8)';
+            case 'tipo-fichas':
+                return 'rgba(75, 192, 192, 0.8)';
+            case 'tipo-varios':
+                return 'rgba(153, 102, 255, 0.8)';
+            default:
+                return 'rgba(0,0,0,0.8)';
+        }
+    }
+
+    function startOverlapChecking() {
+        scheduleOverlapCheck(300);
+    }
+
+    function resetOverlapCheckTimer() {
+        if (checkTimeout) clearTimeout(checkTimeout);
+        scheduleOverlapCheck(100);
+    }
+
+    function scheduleOverlapCheck(ms) {
+        checkTimeout = setTimeout(checkOverlaps, ms);
+    }
+
+    function checkOverlaps() {
+        const visibleGames = Array.from(document.querySelectorAll('.game')).filter(g => g.style.display === 'block');
+        let foundOverlap = false;
+
+        for (let i = 0; i < visibleGames.length; i++) {
+            for (let j = i+1; j < visibleGames.length; j++) {
+                const g1 = visibleGames[i];
+                const g2 = visibleGames[j];
+                const r1 = g1.getBoundingClientRect();
+                const r2 = g2.getBoundingClientRect();
+                if (isOverlapping(r1, r2)) {
+                    foundOverlap = true;
+                    const g1CenterX = r1.left + r1.width/2;
+                    const g1CenterY = r1.top + r1.height/2;
+                    const g2CenterX = r2.left + r2.width/2;
+                    const g2CenterY = r2.top + r2.height/2;
+
+                    const dx = g1CenterX - g2CenterX;
+                    const dy = g1CenterY - g2CenterY;
+
+                    moveGamesOpposite(g1, g2, dx, dy);
+                }
+            }
+        }
+
+        if (foundOverlap) {
+            scheduleOverlapCheck(20);
+            lastCheckHadOverlaps = true;
+        } else {
+            scheduleOverlapCheck(500);
+            lastCheckHadOverlaps = false;
+        }
+
+        drawDependencyLines();
+    }
+
+    function moveGamesOpposite(g1, g2, dx, dy) {
+        let delta = 0.1; 
+        const g1Top = parseFloat(g1.style.top);
+        const g1Left = parseFloat(g1.style.left);
+        const g2Top = parseFloat(g2.style.top);
+        const g2Left = parseFloat(g2.style.left);
+
+        if (dx > 0) {
+            g1.style.left = (g1Left + delta) + '%';
+            g2.style.left = (g2Left - delta) + '%';
+        } else if (dx < 0) {
+            g1.style.left = (g1Left - delta) + '%';
+            g2.style.left = (g2Left + delta) + '%';
+        }
+
+        if (dy > 0) {
+            g1.style.top = (g1Top + delta) + '%';
+            g2.style.top = (g2Top - delta) + '%';
+        } else if (dy < 0) {
+            g1.style.top = (g1Top - delta) + '%';
+            g2.style.top = (g2Top + delta) + '%';
+        }
+    }
+
+    function isOverlapping(rect1, rect2) {
+        return !(rect1.right < rect2.left ||
+                 rect1.left > rect2.right ||
+                 rect1.bottom < rect2.top ||
+                 rect1.top > rect2.bottom);
+    }
+
+    function drawDependencyLines() {
+        const rect = dependencyCanvas.getBoundingClientRect();
+        dependencyCanvas.width = rect.width;
+        dependencyCanvas.height = rect.height;
+        dependencyCtx.clearRect(0, 0, rect.width, rect.height);
+
+        if (!showHerencias) return;
+
+        const visibleGames = Array.from(document.querySelectorAll('.game')).filter(g => g.style.display === 'block');
+        const gameMap = {};
+        visibleGames.forEach(g => {
+            const gameData = gamesData.find(d => d.id === g.dataset.id);
+            gameMap[gameData.id] = { elem: g, data: gameData };
+        });
+
+        for (const id in gameMap) {
+            const gInfo = gameMap[id];
+            const herencia = gInfo.data.herencia;
+            if (herencia && herencia.toLowerCase() !== 'ninguna') {
+                const targetGame = Object.values(gameMap).find(d => d.data.name.toLowerCase() === herencia.toLowerCase());
+                if (targetGame) {
+                    const color = getTypeColor(gInfo.data.class);
+                    drawGradientLine(targetGame.elem, gInfo.elem, color);
+                }
+            }
+        }
+    }
+
+    function drawGradientLine(elem1, elem2, color) {
+        const rect1 = elem1.getBoundingClientRect();
+        const rect2 = elem2.getBoundingClientRect();
+        const mapRect = mapContainer.getBoundingClientRect();
+
+        const x1 = rect1.left + rect1.width/2 - mapRect.left;
+        const y1 = rect1.top + rect1.height/2 - mapRect.top;
+        const x2 = rect2.left + rect2.width/2 - mapRect.left;
+        const y2 = rect2.top + rect2.height/2 - mapRect.top;
+
+        const grad = dependencyCtx.createLinearGradient(x1, y1, x2, y2);
+        grad.addColorStop(1, color);
+        grad.addColorStop(0.0, color.replace(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*\d?.?\d+)?\)/, 'rgba($1, $2, $3, 0)')); 
+
+        dependencyCtx.beginPath();
+        dependencyCtx.strokeStyle = grad;
+        dependencyCtx.lineWidth = 6;
+        dependencyCtx.moveTo(x1, y1);
+        dependencyCtx.lineTo(x2, y2);
+        dependencyCtx.stroke();
+    }
+
+    loadCSV();
+</script>
+
+</body>
+</html>
