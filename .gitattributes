@@ -1,3 +1,3 @@
 # Preserve the original published files byte-for-byte, including CRLF/whitespace.
-juegos.html -text -whitespace
+index.html -text -whitespace
 juegos.csv -text -whitespace

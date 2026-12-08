@@ -2,7 +2,7 @@
 """Validate the static timeline, its CSV and local assets without extra packages."""
 import csv, pathlib, re, subprocess, tempfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-source=(ROOT/'juegos.html').read_text(encoding='utf-8')
+source=(ROOT/'index.html').read_text(encoding='utf-8')
 assets={'favicon.png','img/fondo.jpg','img/mapamundi.jpg','img/player.png'}
 with (ROOT/'juegos.csv').open(encoding='utf-8',newline='') as f:
     rows=list(csv.DictReader(f))
